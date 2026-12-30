@@ -1,0 +1,21 @@
+{
+  "name": "@almighty/pack-ehpk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./lib.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@almighty/stdlib": "workspace:*",
+    "@evenrealities/evenhub-cli": "^0.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^5.9.3"
+  }
+}

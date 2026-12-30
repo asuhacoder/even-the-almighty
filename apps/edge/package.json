@@ -1,0 +1,25 @@
+{
+  "name": "@almighty/edge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/main.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@almighty/sdk-spec": "workspace:*",
+    "@almighty/stdlib": "workspace:*",
+    "@almighty/wire": "workspace:*",
+    "@evenrealities/even_hub_sdk": "0.0.16"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.0"
+  }
+}

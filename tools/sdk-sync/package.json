@@ -1,0 +1,21 @@
+{
+  "name": "@almighty/sdk-sync",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./main.ts",
+    "./lib": "./lib.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "typescript": "^5.9.3"
+  },
+  "devDependencies": {
+    "@evenrealities/even_hub_sdk": "0.0.16",
+    "@types/node": "^24.19.4"
+  }
+}
