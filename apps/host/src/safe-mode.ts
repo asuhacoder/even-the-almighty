@@ -19,6 +19,7 @@ export interface SafeModeOptions {
 export interface SafeMode {
   handle(ev: InputEvent): boolean;
   readonly state: StackRouter['state'];
+  readonly screen: Screen | null;
 }
 
 export function createSafeMode(opts: SafeModeOptions): SafeMode {
@@ -31,12 +32,20 @@ export function createSafeMode(opts: SafeModeOptions): SafeMode {
     }),
     onTap: () => opts.talk(),
   };
-  const router = createStackRouter({ root: rescue, render: opts.render, clock: opts.clock });
+  let screen: Screen | null = null;
+  const render = (next: Screen): void => {
+    screen = next;
+    opts.render(next);
+  };
+  const router = createStackRouter({ root: rescue, render, clock: opts.clock });
   router.rerender(true);
   return {
     handle: (ev) => router.handle(ev),
     get state() {
       return router.state;
+    },
+    get screen() {
+      return screen;
     },
   };
 }

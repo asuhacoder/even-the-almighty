@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { Clock, InputEvent, Screen } from '@almighty/stdlib';
+import { BLANK_PAGE, type Clock, type InputEvent, type Screen } from '@almighty/stdlib';
 import { createSafeMode, type SafeMode } from './safe-mode.ts';
 import type { KvStore } from './store.ts';
 import type { UserlandRepo } from './userland-git.ts';
@@ -7,6 +7,9 @@ import { spawnUserland, type HookResult, type UserlandWorker, type WorkerService
 import type { PushTopic } from './worker-protocol.ts';
 
 export const LAST_GOOD_KEY = 'lastGood';
+
+// Longer than the 10 s that validation allows: right after a computer boots, a version that passed validation can load many times slower than usual.
+const LIVE_LOAD_TIMEOUT_MS = 30_000;
 
 export interface SupervisorOptions {
   readonly repo: UserlandRepo;
@@ -49,6 +52,7 @@ export interface Supervisor {
 interface Slot {
   readonly worker: UserlandWorker;
   readonly gen: number;
+  readonly withProbation: boolean;
 }
 
 const firstLine = (text: string): string => text.split('\n')[0]!.slice(0, 120);
@@ -105,16 +109,18 @@ export function createSupervisor(opts: SupervisorOptions): Supervisor {
 
   const onCrash = (gen: number, reason: string): void => {
     if (active?.gen !== gen && starting?.gen !== gen) return;
-    const inProbation = probation !== null || starting?.gen === gen;
+    const inProbation = probation !== null || (starting?.gen === gen && starting.withProbation);
     clearProbation();
     opts.error(`userland crashed${inProbation ? ' during probation' : ''}: ${reason}`);
     void serial(() => recover(inProbation, reason));
   };
 
+  const openSafeMode = (): SafeMode => createSafeMode({ render: opts.render, talk: opts.talk, clock });
+
   const enterSafeMode = (): void => {
     if (safe) return;
     opts.log('entering Safe Mode');
-    safe = createSafeMode({ render: opts.render, talk: opts.talk, clock });
+    safe = openSafeMode();
     opts.onChange();
   };
 
@@ -134,12 +140,12 @@ export function createSupervisor(opts: SupervisorOptions): Supervisor {
       services: opts.services,
       clock,
       handlerTimeoutMs: opts.handlerTimeoutMs,
-      loadTimeoutMs: opts.loadTimeoutMs ?? 10_000,
+      loadTimeoutMs: opts.loadTimeoutMs ?? LIVE_LOAD_TIMEOUT_MS,
       memoryMb: opts.workerMemoryMb,
       onCrash: (reason) => onCrash(gen, reason),
     });
     const previousStarting = starting;
-    starting = { worker, gen };
+    starting = { worker, gen, withProbation };
     await previousStarting?.worker.stop();
     try {
       await worker.ready;
@@ -149,7 +155,8 @@ export function createSupervisor(opts: SupervisorOptions): Supervisor {
     if (starting?.gen !== gen) return false;
     starting = null;
     const old = active;
-    active = { worker, gen };
+    active = { worker, gen, withProbation };
+    if (safe && opts.screen() === safe.screen) opts.render({ page: BLANK_PAGE });
     safe = null;
     await old?.worker.stop();
     if (withProbation) beginProbation();
@@ -196,8 +203,11 @@ export function createSupervisor(opts: SupervisorOptions): Supervisor {
     relaunch: () =>
       serial(async () => {
         if (safe) {
-          safe = null;
-          enterSafeMode();
+          opts.log('trying Userland again from Safe Mode');
+          // Safe Mode stays on, with its card closed, until the new worker runs. Probation sends a later crash straight back here.
+          safe = openSafeMode();
+          head = await repo.head();
+          await launch(true);
           return;
         }
         await boot();
