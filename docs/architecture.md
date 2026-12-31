@@ -99,7 +99,7 @@ The Host sends `offline.sync { hash, screen?, alarms }` only when the hash chang
 ## Four layers of rollback
 
 1. **Throwaway validation.** Before a change goes live a fresh worker with no network loads `main.ts`, runs `main(os)` against a recording display, sends a double-tap, and checks every rendered page against the hardware limits. Failure goes back to the agent for up to two repair turns, then `git reset --hard && git clean -fd`.
-2. **Probation.** A swapped-in version must run 15 s without a crash, unhandled error or hang before its commit becomes `last-good`. Otherwise the Host restores `last-good` (as a new commit) or, without one, enters Safe Mode: a blank idle with a rescue card on double-tap and the rescue menu. An open chat is never dropped.
+2. **Probation.** A swapped-in version must run 15 s without a crash, unhandled error or hang before its commit becomes `last-good`. Otherwise the Host restores `last-good` (as a new commit) or, without one, enters Safe Mode: a blank idle with a rescue card on double-tap and the rescue menu. An open chat is never dropped. A live version gets 30 s to load `main.ts` (validation allows 10 s), because loading can be slow right after the computer boots. If `last-good` itself fails, the Host starts it once more, on probation, before it enters Safe Mode. Safe Mode is not stored: opening the app again from the glasses or the phone, or restarting the Host, loads Userland again. Each reopen is one attempt, and Safe Mode stays on until that attempt runs.
 3. **Edge module probation.** `edge.ts` must come up within 10 s or its hash is blacklisted.
 4. **Undo.** Every change is a commit in Userland. `previous` or any SHA can be restored as a new forward commit from the glasses menu, the drawer, the CLI or MCP.
 

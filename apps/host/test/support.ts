@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { WebSocket } from 'ws';
 import { BLANK_PAGE, composePage, pageHash } from '@almighty/stdlib';
-import { PROTOCOL_VERSION, decodeControl, encodeControl, type ControlMessage, type EdgeToHost, type HostToEdge } from '@almighty/wire';
+import { PROTOCOL_VERSION, decodeControl, encodeControl, type ControlMessage, type EdgeToHost, type Hello, type HostToEdge } from '@almighty/wire';
 import { DEFAULT_CONFIG, ensureHome, saveConfig, type AlmightyConfig } from '../src/config.ts';
 import type { ChatController, ChatMessage } from '../src/runtime-types.ts';
 import { initUserlandRepo } from '../src/userland-git.ts';
@@ -45,7 +45,7 @@ export interface FakeEdge {
   close(): Promise<void>;
 }
 
-export async function connectEdge(url: string, token: string, opts: { pageHash?: string; rpcOk?: boolean } = {}): Promise<FakeEdge> {
+export async function connectEdge(url: string, token: string, opts: { pageHash?: string; rpcOk?: boolean; launchSource?: Hello['launchSource'] } = {}): Promise<FakeEdge> {
   const ws = new WebSocket(url.replace(/^http/, 'ws') + '/edge');
   const messages: HostToEdge[] = [];
   const binary: Uint8Array[] = [];
@@ -71,7 +71,7 @@ export async function connectEdge(url: string, token: string, opts: { pageHash?:
     ws.once('open', () => resolve());
     ws.once('error', reject);
   });
-  ws.send(encodeControl({ t: 'hello', v: PROTOCOL_VERSION, token, edgeVersion: 'test', ...(opts.pageHash ? { pageHash: opts.pageHash } : {}) } as ControlMessage));
+  ws.send(encodeControl({ t: 'hello', v: PROTOCOL_VERSION, token, edgeVersion: 'test', ...(opts.pageHash ? { pageHash: opts.pageHash } : {}), ...(opts.launchSource ? { launchSource: opts.launchSource } : {}) } as ControlMessage));
   return {
     messages,
     binary,
